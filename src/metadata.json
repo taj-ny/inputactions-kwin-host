@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "taj_ny"
+            }
+        ],
+        "Category": "Tools",
+        "EnabledByDefault": false,
+        "License": "GPL",
+        "Name": "InputActions KWin Host"
+    }
+}
