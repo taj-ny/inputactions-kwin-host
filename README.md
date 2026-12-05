@@ -10,3 +10,4 @@ This approach also allows for easy desktop environment integration, but that is 
 - KWin
 - Qt 6
     - Widgets (blame KWin, this project doesn't even need that)
+- Probably some other shit as well but the project builds on my system with just these, thank you Nix for handling that for me
