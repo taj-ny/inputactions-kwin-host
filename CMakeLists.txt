@@ -34,7 +34,6 @@ add_library(InputActionsKWinHost
         src/input/KWinInputDevice.cpp
         src/Effect.cpp
         src/main.cpp
-        src/utils.h
 )
 target_include_directories(InputActionsKWinHost
     PRIVATE
