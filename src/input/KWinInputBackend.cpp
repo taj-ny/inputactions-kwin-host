@@ -47,20 +47,20 @@ void KWinInputBackend::reset()
     InputBackend::reset();
 }
 
-std::chrono::microseconds timestamp()
-{
-    return std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::system_clock::now().time_since_epoch());
-}
 
-void KWinInputBackend::emitSyntheticEvent(const InputEvent &event)
+void KWinInputBackend::doEmitSyntheticEvent(const InputEvent &event)
 {
     auto *device = dynamic_cast<KWinInputDevice *>(event.sender().get())->kwinDevice();
+    const auto timestamp = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::system_clock::now().time_since_epoch());
+
     if (const auto *keyboardKeyEvent = dynamic_cast<const KeyboardKeyEvent *>(&event)) {
-        Q_EMIT device->keyChanged(keyboardKeyEvent->key(), keyboardKeyEvent->state() ? KWin::KeyboardKeyState::Pressed : KWin::KeyboardKeyState::Released, timestamp(), device);
+        Q_EMIT device->keyChanged(keyboardKeyEvent->key(), keyboardKeyEvent->state() ? KWin::KeyboardKeyState::Pressed : KWin::KeyboardKeyState::Released, timestamp, device);
     } else if (const auto *pointerButtonEvent = dynamic_cast<const PointerButtonEvent *>(&event)) {
-        Q_EMIT device->pointerButtonChanged(pointerButtonEvent->button(), pointerButtonEvent->state() ? KWin::PointerButtonState::Pressed : KWin::PointerButtonState::Released, timestamp(), device);
+        Q_EMIT device->pointerButtonChanged(pointerButtonEvent->button(), pointerButtonEvent->state() ? KWin::PointerButtonState::Pressed : KWin::PointerButtonState::Released, timestamp, device);
     } else if (dynamic_cast<const PointerFrameEvent *>(&event)) {
         Q_EMIT device->pointerFrame(device);
+    } else if (const auto *pointerMotionEvent = dynamic_cast<const PointerMotionEvent *>(&event)) {
+        Q_EMIT device->pointerMotion(pointerMotionEvent->delta(), pointerMotionEvent->deltaUnaccelerated(), timestamp, device);
     }
 }
 
@@ -78,6 +78,16 @@ bool KWinInputBackend::pointerButton(KWin::PointerButtonEvent *event)
 bool KWinInputBackend::pointerFrame()
 {
     return InputBackend::pointerFrame(findDevice(m_lastPointerDevice));
+}
+
+bool KWinInputBackend::pointerMotion(KWin::PointerMotionEvent *event)
+{
+    m_lastPointerDevice = event->device;
+    if (event->delta.isNull()) {
+        return false; // TODO absolute
+    }
+
+    return InputBackend::pointerMotion(findDevice(event->device), event->delta, event->deltaUnaccelerated);
 }
 
 void KWinInputBackend::kwinDeviceAdded(KWin::InputDevice *kwinDevice)

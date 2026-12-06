@@ -20,14 +20,14 @@ public:
 
     void reset() final;
 
-    void emitSyntheticEvent(const InputEvent &event) override;
-
     bool keyboardKey(KWin::KeyboardKeyEvent *event) override;
     bool pointerButton(KWin::PointerButtonEvent *event) override;
     bool pointerFrame() override;
+    bool pointerMotion(KWin::PointerMotionEvent *event) override;
 
 protected:
     void doInitialize() override;
+    void doEmitSyntheticEvent(const InputEvent &event) override;
 
 private:
     void kwinDeviceAdded(KWin::InputDevice *kwinDevice);
