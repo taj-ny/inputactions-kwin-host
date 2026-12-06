@@ -6,20 +6,20 @@
 namespace InputActions
 {
 
-class KWinInputBackend;
+class KWinInput;
 
 class KWinInputDevice : public InputDevice
 {
 public:
-    static std::unique_ptr<KWinInputDevice> tryCreate(KWinInputBackend *backend, KWin::InputDevice *device);
+    static std::unique_ptr<KWinInputDevice> tryCreate(KWinInput *input, KWin::InputDevice *device);
 
     KWin::InputDevice *kwinDevice() const { return m_kwinDevice; }
 
 private:
-    KWinInputDevice(KWinInputBackend *backend, KWin::InputDevice *device);
+    KWinInputDevice(KWinInput *input, KWin::InputDevice *device);
 
     KWin::InputDevice *m_kwinDevice;
-    KWinInputBackend *m_backend;
+    KWinInput *m_input;
 };
 
 }

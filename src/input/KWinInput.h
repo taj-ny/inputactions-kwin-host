@@ -3,20 +3,20 @@
 #include "cursor.h"
 #include "input.h"
 #include "input_event_spy.h"
-#include <inputactions/input/InputBackend.h>
+#include <inputactions/input/Input.h>
 
 namespace InputActions
 {
 
 class KWinInputDevice;
 
-class KWinInputBackend
-    : public InputBackend
+class KWinInput
+    : public Input
     , public KWin::InputEventFilter
 {
 public:
-    KWinInputBackend();
-    ~KWinInputBackend() override;
+    KWinInput();
+    ~KWinInput() override;
 
     void reset() final;
 

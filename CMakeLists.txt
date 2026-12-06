@@ -30,7 +30,7 @@ find_package(KWin REQUIRED COMPONENTS
 
 add_library(InputActionsKWinHost
     MODULE
-        src/input/KWinInputBackend.cpp
+        src/input/KWinInput.cpp
         src/input/KWinInputDevice.cpp
         src/Effect.cpp
         src/main.cpp
