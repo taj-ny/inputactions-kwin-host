@@ -21,7 +21,7 @@ include(KDECMakeSettings)
 find_package(Qt6 REQUIRED CONFIG COMPONENTS
     Widgets # for KWin
 )
-if(NOT TARGET InputActions)
+if(NOT TARGET InputActions::InputActions)
     find_package(InputActions CONFIG REQUIRED)
 endif()
 find_package(KWin REQUIRED COMPONENTS
@@ -41,7 +41,7 @@ target_include_directories(InputActionsKWinHost
 )
 target_link_libraries(InputActionsKWinHost
     PRIVATE
-        InputActions
+        InputActions::InputActions
         KWin::kwin
 )
 
