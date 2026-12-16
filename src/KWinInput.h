@@ -32,12 +32,11 @@ protected:
 private:
     void kwinDeviceAdded(KWin::InputDevice *kwinDevice);
     void kwinDeviceRemoved(const KWin::InputDevice *kwinDevice);
-    std::shared_ptr<KWinInputDevice> findDevice(KWin::InputDevice *kwinDevice);
 
     void onCursorPositionChanged(const QPointF &newPosition);
 
     KWin::InputRedirection *m_input;
-    std::vector<std::shared_ptr<KWinInputDevice>> m_devices;
+    std::map<KWin::InputDevice *, InputDevice *> m_devices;
 
     KWin::Cursor *m_cursor;
     QPointF m_currentCursorPosition;

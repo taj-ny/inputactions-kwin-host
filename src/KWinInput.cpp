@@ -1,7 +1,6 @@
 #include "KWinInput.h"
-#include "KWinInputDevice.h"
 #include "input_event.h"
-#include <core/inputdevice.h>
+#include <inputactions/input/InputDevice.h>
 #include <inputactions/input/InputEvent.h>
 #include <linux/input-event-codes.h>
 
@@ -40,8 +39,9 @@ void KWinInput::reset()
 {
     disconnect(m_input, nullptr, this, nullptr);
     disconnect(m_cursor, nullptr, this, nullptr);
-    for (auto &device : m_devices) {
-        removeDevice(device.get());
+    for (auto [kwinDevice, inputActionsDevice] : m_devices) {
+        removeDevice(*inputActionsDevice);
+        inputActionsDevice->deleteLater();
     }
     m_devices.clear();
     Input::reset();
@@ -49,40 +49,44 @@ void KWinInput::reset()
 
 void KWinInput::doEmitSyntheticEvent(const InputEvent &event)
 {
-    auto *device = dynamic_cast<KWinInputDevice *>(event.sender().get())->kwinDevice();
+    const auto it = std::find_if(m_devices.begin(), m_devices.end(), [sender = &event.sender()](const auto &pair) {
+        return sender == pair.second;
+    });
+    auto *kwinDevice = it->first;
+
     const auto timestamp = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::system_clock::now().time_since_epoch());
 
     if (const auto *keyboardKeyEvent = dynamic_cast<const KeyboardKeyEvent *>(&event)) {
-        Q_EMIT device->keyChanged(keyboardKeyEvent->key(),
-                                  keyboardKeyEvent->state() ? KWin::KeyboardKeyState::Pressed : KWin::KeyboardKeyState::Released,
-                                  timestamp,
-                                  device);
+        Q_EMIT kwinDevice->keyChanged(keyboardKeyEvent->key(),
+                                      keyboardKeyEvent->state() ? KWin::KeyboardKeyState::Pressed : KWin::KeyboardKeyState::Released,
+                                      timestamp,
+                                      kwinDevice);
     } else if (const auto *pointerButtonEvent = dynamic_cast<const PointerButtonEvent *>(&event)) {
-        Q_EMIT device->pointerButtonChanged(pointerButtonEvent->button(),
-                                            pointerButtonEvent->state() ? KWin::PointerButtonState::Pressed : KWin::PointerButtonState::Released,
-                                            timestamp,
-                                            device);
+        Q_EMIT kwinDevice->pointerButtonChanged(pointerButtonEvent->button(),
+                                                pointerButtonEvent->state() ? KWin::PointerButtonState::Pressed : KWin::PointerButtonState::Released,
+                                                timestamp,
+                                                kwinDevice);
     } else if (dynamic_cast<const PointerFrameEvent *>(&event)) {
-        Q_EMIT device->pointerFrame(device);
+        Q_EMIT kwinDevice->pointerFrame(kwinDevice);
     } else if (const auto *pointerMotionEvent = dynamic_cast<const PointerMotionEvent *>(&event)) {
-        Q_EMIT device->pointerMotion(pointerMotionEvent->delta(), pointerMotionEvent->deltaUnaccelerated(), timestamp, device);
+        Q_EMIT kwinDevice->pointerMotion(pointerMotionEvent->delta(), pointerMotionEvent->deltaUnaccelerated(), timestamp, kwinDevice);
     }
 }
 
 bool KWinInput::keyboardKey(KWin::KeyboardKeyEvent *event)
 {
-    return Input::keyboardKey(findDevice(event->device), event->nativeScanCode, event->state == KWin::KeyboardKeyState::Pressed);
+    return Input::keyboardKey(*m_devices[event->device], event->nativeScanCode, event->state == KWin::KeyboardKeyState::Pressed);
 }
 
 bool KWinInput::pointerButton(KWin::PointerButtonEvent *event)
 {
     m_lastPointerDevice = event->device;
-    return Input::pointerButton(findDevice(event->device), event->nativeButton, event->state == KWin::PointerButtonState::Pressed);
+    return Input::pointerButton(*m_devices[event->device], event->nativeButton, event->state == KWin::PointerButtonState::Pressed);
 }
 
 bool KWinInput::pointerFrame()
 {
-    return Input::pointerFrame(findDevice(m_lastPointerDevice));
+    return Input::pointerFrame(*m_devices[m_lastPointerDevice]);
 }
 
 bool KWinInput::pointerMotion(KWin::PointerMotionEvent *event)
@@ -92,40 +96,23 @@ bool KWinInput::pointerMotion(KWin::PointerMotionEvent *event)
         return false; // TODO absolute
     }
 
-    return Input::pointerMotion(findDevice(event->device), event->delta, event->deltaUnaccelerated);
+    return Input::pointerMotion(*m_devices[event->device], event->delta, event->deltaUnaccelerated);
 }
 
 void KWinInput::kwinDeviceAdded(KWin::InputDevice *kwinDevice)
 {
-    auto device = KWinInputDevice::tryCreate(this, kwinDevice);
-    if (!device) {
-        return;
-    }
-
-    Input::addDevice(device.get());
-    m_devices.push_back(std::move(device));
+    auto *device = new InputDevice(kwinDevice->name());
+    addDevice(*device);
+    m_devices[kwinDevice] = device;
 }
 
 void KWinInput::kwinDeviceRemoved(const KWin::InputDevice *kwinDevice)
 {
-    for (auto it = m_devices.begin(); it != m_devices.end(); it++) {
-        const auto *device = it->get();
-        if (device->kwinDevice() == kwinDevice) {
-            removeDevice(device);
-            m_devices.erase(it);
-            return;
-        }
-    }
-}
-
-std::shared_ptr<KWinInputDevice> KWinInput::findDevice(KWin::InputDevice *kwinDevice)
-{
-    for (const auto &device : m_devices) {
-        if (device->kwinDevice() == kwinDevice) {
-            return device;
-        }
-    }
-    return {};
+    auto *mutableKwinDevice = const_cast<KWin::InputDevice *>(kwinDevice);
+    auto *device = m_devices[mutableKwinDevice];
+    removeDevice(*m_devices[mutableKwinDevice]);
+    m_devices.erase(mutableKwinDevice);
+    device->deleteLater();
 }
 
 void KWinInput::onCursorPositionChanged(const QPointF &newPosition)

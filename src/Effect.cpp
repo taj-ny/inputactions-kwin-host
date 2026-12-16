@@ -1,5 +1,5 @@
 #include "Effect.h"
-#include "input/KWinInput.h"
+#include "KWinInput.h"
 #include <QDir>
 #include <inputactions/InputActionsHost.h>
 
