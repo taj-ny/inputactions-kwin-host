@@ -9,7 +9,7 @@ namespace InputActions
 Effect::Effect()
 {
     m_host = std::make_unique<InputActionsHost>([]() {
-        return std::make_unique<KWinInput>();
+        return new KWinInput;
     });
 }
 
