@@ -12,12 +12,10 @@ KWinInput::KWinInput()
     , m_input(KWin::input())
     , m_cursor(KWin::Cursors::self()->mouse())
 {
-    m_input->installInputEventFilter(this);
 }
 
 KWinInput::~KWinInput()
 {
-    reset();
     if (auto *input = KWin::input()) {
         input->uninstallInputEventFilter(this);
     }
@@ -33,6 +31,8 @@ void KWinInput::doInitialize()
 
     connect(m_cursor, &KWin::Cursor::posChanged, this, &KWinInput::onCursorPositionChanged);
     m_currentCursorPosition = m_previousCursorPosition = m_cursor->pos();
+
+    m_input->installInputEventFilter(this);
 }
 
 void KWinInput::reset()
@@ -70,12 +70,43 @@ void KWinInput::doEmitSyntheticEvent(const InputEvent &event)
         Q_EMIT kwinDevice->pointerFrame(kwinDevice);
     } else if (const auto *pointerMotionEvent = dynamic_cast<const PointerMotionEvent *>(&event)) {
         Q_EMIT kwinDevice->pointerMotion(pointerMotionEvent->delta(), pointerMotionEvent->deltaUnaccelerated(), timestamp, kwinDevice);
+    } else if (const auto *pointerScrollWheelEvent = dynamic_cast<const PointerScrollWheelEvent *>(&event)) {
+        const auto pointerAxisChanged = [timestamp, kwinDevice](auto axis, auto delta, auto deltaV120) {
+            Q_EMIT kwinDevice->pointerAxisChanged(axis, delta, deltaV120, KWin::PointerAxisSource::Wheel, false, false, timestamp, kwinDevice);
+        };
+        if (const auto deltaX = pointerScrollWheelEvent->delta().x()) {
+            pointerAxisChanged(KWin::PointerAxis::Horizontal, deltaX, pointerScrollWheelEvent->deltaV120().x());
+        }
+        if (const auto deltaY = pointerScrollWheelEvent->delta().y()) {
+            pointerAxisChanged(KWin::PointerAxis::Vertical, deltaY, pointerScrollWheelEvent->deltaV120().y());
+        }
     }
 }
 
 bool KWinInput::keyboardKey(KWin::KeyboardKeyEvent *event)
 {
     return Input::keyboardKey(*m_devices[event->device], event->nativeScanCode, event->state == KWin::KeyboardKeyState::Pressed);
+}
+
+bool KWinInput::pointerAxis(KWin::PointerAxisEvent *event)
+{
+    m_lastPointerDevice = event->device;
+
+    QPointF delta;
+    QPointF deltaV120;
+    if (event->orientation == Qt::Orientation::Horizontal) {
+        delta.setX(event->delta);
+        deltaV120.setX(event->deltaV120);
+    } else {
+        delta.setY(event->delta);
+        deltaV120.setY(event->deltaV120);
+    }
+
+    switch (event->source) {
+        case KWin::PointerAxisSource::Wheel:
+            return Input::pointerScrollWheel(*m_devices[event->device], delta, deltaV120);
+    }
+    return false;
 }
 
 bool KWinInput::pointerButton(KWin::PointerButtonEvent *event)
@@ -91,7 +122,14 @@ bool KWinInput::pointerFrame()
 
 bool KWinInput::pointerMotion(KWin::PointerMotionEvent *event)
 {
+    // Device will be nullptr if event is emitted by PositionUpdateBlocker, we want to block it anyways in case a handler emitted a synthetic pointer motion
+    // event when processing a real pointer motion event
+    if (!event->device) {
+        return false;
+    }
+
     m_lastPointerDevice = event->device;
+
     if (event->delta.isNull()) {
         return false; // TODO absolute
     }

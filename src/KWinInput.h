@@ -21,6 +21,8 @@ public:
     void reset() final;
 
     bool keyboardKey(KWin::KeyboardKeyEvent *event) override;
+
+    bool pointerAxis(KWin::PointerAxisEvent *event) override;
     bool pointerButton(KWin::PointerButtonEvent *event) override;
     bool pointerFrame() override;
     bool pointerMotion(KWin::PointerMotionEvent *event) override;
