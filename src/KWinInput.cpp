@@ -57,10 +57,19 @@ void KWinInput::doEmitSyntheticEvent(const InputEvent &event)
     const auto timestamp = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::system_clock::now().time_since_epoch());
 
     if (const auto *keyboardKeyEvent = dynamic_cast<const KeyboardKeyEvent *>(&event)) {
-        Q_EMIT kwinDevice->keyChanged(keyboardKeyEvent->key(),
-                                      keyboardKeyEvent->state() ? KWin::KeyboardKeyState::Pressed : KWin::KeyboardKeyState::Released,
-                                      timestamp,
-                                      kwinDevice);
+        KWin::KeyboardKeyState state{};
+        switch (keyboardKeyEvent->state()) {
+            case KeyboardKeyState::Pressed:
+                state = KWin::KeyboardKeyState::Pressed;
+                break;
+            case KeyboardKeyState::Released:
+                state = KWin::KeyboardKeyState::Released;
+                break;
+            case KeyboardKeyState::Repeated:
+                state = KWin::KeyboardKeyState::Repeated;
+                break;
+        }
+        Q_EMIT kwinDevice->keyChanged(keyboardKeyEvent->key(), state, timestamp, kwinDevice);
     } else if (const auto *pointerButtonEvent = dynamic_cast<const PointerButtonEvent *>(&event)) {
         Q_EMIT kwinDevice->pointerButtonChanged(pointerButtonEvent->button(),
                                                 pointerButtonEvent->state() ? KWin::PointerButtonState::Pressed : KWin::PointerButtonState::Released,
@@ -85,7 +94,19 @@ void KWinInput::doEmitSyntheticEvent(const InputEvent &event)
 
 bool KWinInput::keyboardKey(KWin::KeyboardKeyEvent *event)
 {
-    return Input::keyboardKey(*m_devices[event->device], event->nativeScanCode, event->state == KWin::KeyboardKeyState::Pressed);
+    KeyboardKeyState state{};
+    switch (event->state) {
+        case KWin::KeyboardKeyState::Pressed:
+            state = KeyboardKeyState::Pressed;
+            break;
+        case KWin::KeyboardKeyState::Released:
+            state = KeyboardKeyState::Released;
+            break;
+        case KWin::KeyboardKeyState::Repeated:
+            state = KeyboardKeyState::Repeated;
+            break;
+    }
+    return Input::keyboardKey(*m_devices[event->device], event->nativeScanCode, state);
 }
 
 bool KWinInput::pointerAxis(KWin::PointerAxisEvent *event)
