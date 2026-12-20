@@ -79,6 +79,26 @@ void KWinInput::doEmitSyntheticEvent(const InputEvent &event)
         Q_EMIT kwinDevice->pointerFrame(kwinDevice);
     } else if (const auto *pointerMotionEvent = dynamic_cast<const PointerMotionEvent *>(&event)) {
         Q_EMIT kwinDevice->pointerMotion(pointerMotionEvent->delta(), pointerMotionEvent->deltaUnaccelerated(), timestamp, kwinDevice);
+    } else if (const auto *pointerScrollContinuousEvent = dynamic_cast<const PointerScrollContinuousEvent *>(&event)) {
+        const auto pointerAxisChanged = [timestamp, kwinDevice](auto axis, auto delta) {
+            Q_EMIT kwinDevice->pointerAxisChanged(axis, delta, {}, KWin::PointerAxisSource::Continuous, false, false, timestamp, kwinDevice);
+        };
+        if (const auto deltaX = pointerScrollContinuousEvent->delta().x()) {
+            pointerAxisChanged(KWin::PointerAxis::Horizontal, deltaX);
+        }
+        if (const auto deltaY = pointerScrollContinuousEvent->delta().y()) {
+            pointerAxisChanged(KWin::PointerAxis::Vertical, deltaY);
+        }
+    } else if (const auto *pointerScrollFingerEvent = dynamic_cast<const PointerScrollFingerEvent *>(&event)) {
+        const auto pointerAxisChanged = [timestamp, kwinDevice](auto axis, auto delta) {
+            Q_EMIT kwinDevice->pointerAxisChanged(axis, delta, {}, KWin::PointerAxisSource::Finger, false, false, timestamp, kwinDevice);
+        };
+        if (const auto deltaX = pointerScrollFingerEvent->delta().x()) {
+            pointerAxisChanged(KWin::PointerAxis::Horizontal, deltaX);
+        }
+        if (const auto deltaY = pointerScrollFingerEvent->delta().y()) {
+            pointerAxisChanged(KWin::PointerAxis::Vertical, deltaY);
+        }
     } else if (const auto *pointerScrollWheelEvent = dynamic_cast<const PointerScrollWheelEvent *>(&event)) {
         const auto pointerAxisChanged = [timestamp, kwinDevice](auto axis, auto delta, auto deltaV120) {
             Q_EMIT kwinDevice->pointerAxisChanged(axis, delta, deltaV120, KWin::PointerAxisSource::Wheel, false, false, timestamp, kwinDevice);
@@ -124,6 +144,10 @@ bool KWinInput::pointerAxis(KWin::PointerAxisEvent *event)
     }
 
     switch (event->source) {
+        case KWin::PointerAxisSource::Continuous:
+            return Input::pointerScrollContinuous(*m_devices[event->device], delta);
+        case KWin::PointerAxisSource::Finger:
+            return Input::pointerScrollFinger(*m_devices[event->device], delta);
         case KWin::PointerAxisSource::Wheel:
             return Input::pointerScrollWheel(*m_devices[event->device], delta, deltaV120);
     }
@@ -160,7 +184,14 @@ bool KWinInput::pointerMotion(KWin::PointerMotionEvent *event)
 
 void KWinInput::kwinDeviceAdded(KWin::InputDevice *kwinDevice)
 {
-    auto *device = new InputDevice(kwinDevice->name());
+    auto *device = new InputDevice(kwinDevice->name(),
+                                   kwinDevice->isKeyboard(),
+                                   kwinDevice->isPointer(),
+                                   kwinDevice->isLidSwitch() || kwinDevice->isTabletModeSwitch(),
+                                   kwinDevice->isTabletPad(),
+                                   kwinDevice->isTabletTool(),
+                                   kwinDevice->isTouch(),
+                                   kwinDevice->isTouchpad());
     addDevice(*device);
     m_devices[kwinDevice] = device;
 }
