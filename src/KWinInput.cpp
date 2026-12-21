@@ -56,7 +56,17 @@ void KWinInput::doEmitSyntheticEvent(const InputEvent &event)
 
     const auto timestamp = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::system_clock::now().time_since_epoch());
 
-    if (const auto *keyboardKeyEvent = dynamic_cast<const KeyboardKeyEvent *>(&event)) {
+    if (const auto *gestureSwipeBeginEvent = dynamic_cast<const GestureSwipeBeginEvent *>(&event)) {
+        Q_EMIT kwinDevice->swipeGestureBegin(gestureSwipeBeginEvent->fingerCount(), timestamp, kwinDevice);
+    } else if (const auto *gestureSwipeUpdateEvent = dynamic_cast<const GestureSwipeUpdateEvent *>(&event)) {
+        Q_EMIT kwinDevice->swipeGestureUpdate(gestureSwipeUpdateEvent->deltaUnaccelerated(), timestamp, kwinDevice);
+    } else if (const auto *gestureSwipeEndEvent = dynamic_cast<const GestureSwipeEndEvent *>(&event)) {
+        if (gestureSwipeEndEvent->cancelled()) {
+            Q_EMIT kwinDevice->swipeGestureCancelled(timestamp, kwinDevice);
+        } else {
+            Q_EMIT kwinDevice->swipeGestureEnd(timestamp, kwinDevice);
+        }
+    } else if (const auto *keyboardKeyEvent = dynamic_cast<const KeyboardKeyEvent *>(&event)) {
         KWin::KeyboardKeyState state{};
         switch (keyboardKeyEvent->state()) {
             case KeyboardKeyState::Pressed:
@@ -129,6 +139,26 @@ bool KWinInput::keyboardKey(KWin::KeyboardKeyEvent *event)
     return Input::keyboardKey(*m_devices[event->device], event->nativeScanCode, state);
 }
 
+bool KWinInput::swipeGestureBegin(KWin::PointerSwipeGestureBeginEvent *event)
+{
+    return Input::gestureSwipeBegin(*firstTouchpad(), event->fingerCount);
+}
+
+bool KWinInput::swipeGestureUpdate(KWin::PointerSwipeGestureUpdateEvent *event)
+{
+    return Input::gestureSwipeUpdate(*firstTouchpad(), event->delta, event->delta);
+}
+
+bool KWinInput::swipeGestureEnd(KWin::PointerSwipeGestureEndEvent *event)
+{
+    return Input::gestureSwipeEnd(*firstTouchpad(), false);
+}
+
+bool KWinInput::swipeGestureCancelled(KWin::PointerSwipeGestureCancelEvent *event)
+{
+    return Input::gestureSwipeEnd(*firstTouchpad(), true);
+}
+
 bool KWinInput::pointerAxis(KWin::PointerAxisEvent *event)
 {
     m_lastPointerDevice = event->device;
@@ -180,6 +210,16 @@ bool KWinInput::pointerMotion(KWin::PointerMotionEvent *event)
     }
 
     return Input::pointerMotion(*m_devices[event->device], event->delta, event->deltaUnaccelerated);
+}
+
+InputDevice *KWinInput::firstTouchpad()
+{
+    for (const auto &[_, device] : m_devices) {
+        if (device->touchpad()) {
+            return device;
+        }
+    }
+    return {};
 }
 
 void KWinInput::kwinDeviceAdded(KWin::InputDevice *kwinDevice)

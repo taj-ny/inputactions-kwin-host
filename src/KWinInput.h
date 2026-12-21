@@ -22,6 +22,11 @@ public:
 
     bool keyboardKey(KWin::KeyboardKeyEvent *event) override;
 
+    bool swipeGestureBegin(KWin::PointerSwipeGestureBeginEvent *event) override;
+    bool swipeGestureUpdate(KWin::PointerSwipeGestureUpdateEvent *event) override;
+    bool swipeGestureEnd(KWin::PointerSwipeGestureEndEvent *event) override;
+    bool swipeGestureCancelled(KWin::PointerSwipeGestureCancelEvent *event) override;
+
     bool pointerAxis(KWin::PointerAxisEvent *event) override;
     bool pointerButton(KWin::PointerButtonEvent *event) override;
     bool pointerFrame() override;
@@ -32,6 +37,8 @@ protected:
     void doEmitSyntheticEvent(const InputEvent &event) override;
 
 private:
+    InputDevice *firstTouchpad();
+
     void kwinDeviceAdded(KWin::InputDevice *kwinDevice);
     void kwinDeviceRemoved(const KWin::InputDevice *kwinDevice);
 
