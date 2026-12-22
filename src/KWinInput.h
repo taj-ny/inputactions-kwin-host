@@ -20,6 +20,10 @@ public:
 
     void reset() final;
 
+    bool holdGestureBegin(KWin::PointerHoldGestureBeginEvent *event) override;
+    bool holdGestureEnd(KWin::PointerHoldGestureEndEvent *event) override;
+    bool holdGestureCancelled(KWin::PointerHoldGestureCancelEvent *event) override;
+
     bool keyboardKey(KWin::KeyboardKeyEvent *event) override;
 
     bool swipeGestureBegin(KWin::PointerSwipeGestureBeginEvent *event) override;

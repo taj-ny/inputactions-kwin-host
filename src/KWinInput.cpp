@@ -56,7 +56,15 @@ void KWinInput::doEmitSyntheticEvent(const InputEvent &event)
 
     const auto timestamp = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::system_clock::now().time_since_epoch());
 
-    if (const auto *gestureSwipeBeginEvent = dynamic_cast<const GestureSwipeBeginEvent *>(&event)) {
+    if (const auto *gestureHoldBeginEvent = dynamic_cast<const GestureHoldBeginEvent *>(&event)) {
+        Q_EMIT kwinDevice->holdGestureBegin(gestureHoldBeginEvent->fingerCount(), timestamp, kwinDevice);
+    } else if (const auto *gestureHoldEndEvent = dynamic_cast<const GestureHoldEndEvent *>(&event)) {
+        if (gestureHoldEndEvent->cancelled()) {
+            Q_EMIT kwinDevice->holdGestureCancelled(timestamp, kwinDevice);
+        } else {
+            Q_EMIT kwinDevice->holdGestureEnd(timestamp, kwinDevice);
+        }
+    } else if (const auto *gestureSwipeBeginEvent = dynamic_cast<const GestureSwipeBeginEvent *>(&event)) {
         Q_EMIT kwinDevice->swipeGestureBegin(gestureSwipeBeginEvent->fingerCount(), timestamp, kwinDevice);
     } else if (const auto *gestureSwipeUpdateEvent = dynamic_cast<const GestureSwipeUpdateEvent *>(&event)) {
         Q_EMIT kwinDevice->swipeGestureUpdate(gestureSwipeUpdateEvent->deltaUnaccelerated(), timestamp, kwinDevice);
@@ -120,6 +128,21 @@ void KWinInput::doEmitSyntheticEvent(const InputEvent &event)
             pointerAxisChanged(KWin::PointerAxis::Vertical, deltaY, pointerScrollWheelEvent->deltaV120().y());
         }
     }
+}
+
+bool KWinInput::holdGestureBegin(KWin::PointerHoldGestureBeginEvent *event)
+{
+    return Input::gestureHoldBegin(*firstTouchpad(), event->fingerCount);
+}
+
+bool KWinInput::holdGestureEnd(KWin::PointerHoldGestureEndEvent *event)
+{
+    return Input::gestureHoldEnd(*firstTouchpad(), false);
+}
+
+bool KWinInput::holdGestureCancelled(KWin::PointerHoldGestureCancelEvent *event)
+{
+    return Input::gestureHoldEnd(*firstTouchpad(), true);
 }
 
 bool KWinInput::keyboardKey(KWin::KeyboardKeyEvent *event)
