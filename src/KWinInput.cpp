@@ -95,6 +95,8 @@ void KWinInput::doEmitSyntheticEvent(const InputEvent &event)
                                                 kwinDevice);
     } else if (dynamic_cast<const PointerFrameEvent *>(&event)) {
         Q_EMIT kwinDevice->pointerFrame(kwinDevice);
+    } else if (const auto *pointerMotionAbsoluteEvent = dynamic_cast<const PointerMotionAbsoluteEvent *>(&event)) {
+        Q_EMIT kwinDevice->pointerMotionAbsolute(pointerMotionAbsoluteEvent->position(), timestamp, kwinDevice);
     } else if (const auto *pointerMotionEvent = dynamic_cast<const PointerMotionEvent *>(&event)) {
         Q_EMIT kwinDevice->pointerMotion(pointerMotionEvent->delta(), pointerMotionEvent->deltaUnaccelerated(), timestamp, kwinDevice);
     } else if (const auto *pointerScrollContinuousEvent = dynamic_cast<const PointerScrollContinuousEvent *>(&event)) {
@@ -237,13 +239,11 @@ bool KWinInput::pointerMotion(KWin::PointerMotionEvent *event)
     if (!event->device) {
         return false;
     }
-
     m_lastPointerDevice = event->device;
 
-    if (event->delta.isNull()) {
-        return false; // TODO absolute
+    if (event->deltaUnaccelerated.isNull()) {
+        return Input::pointerMotionAbsolute(*m_devices[event->device], event->position);
     }
-
     return Input::pointerMotion(*m_devices[event->device], event->delta, event->deltaUnaccelerated);
 }
 
