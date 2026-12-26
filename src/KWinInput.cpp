@@ -147,6 +147,15 @@ bool KWinInput::holdGestureCancelled(KWin::PointerHoldGestureCancelEvent *event)
 
 bool KWinInput::keyboardKey(KWin::KeyboardKeyEvent *event)
 {
+    if (event->device) {
+        m_lastKeyboardDevice = event->device;
+    }
+
+    auto *sender = event->device ? event->device : m_lastKeyboardDevice;
+    if (!sender) {
+        return false;
+    }
+
     KeyboardKeyState state{};
     switch (event->state) {
         case KWin::KeyboardKeyState::Pressed:
@@ -159,7 +168,7 @@ bool KWinInput::keyboardKey(KWin::KeyboardKeyEvent *event)
             state = KeyboardKeyState::Repeated;
             break;
     }
-    return Input::keyboardKey(*m_devices[event->device], event->nativeScanCode, state);
+    return Input::keyboardKey(*m_devices[sender], event->nativeScanCode, state);
 }
 
 bool KWinInput::swipeGestureBegin(KWin::PointerSwipeGestureBeginEvent *event)
@@ -215,6 +224,9 @@ bool KWinInput::pointerButton(KWin::PointerButtonEvent *event)
 
 bool KWinInput::pointerFrame()
 {
+    if (!m_lastPointerDevice) {
+        return false;
+    }
     return Input::pointerFrame(*m_devices[m_lastPointerDevice]);
 }
 
@@ -262,6 +274,13 @@ void KWinInput::kwinDeviceAdded(KWin::InputDevice *kwinDevice)
 void KWinInput::kwinDeviceRemoved(const KWin::InputDevice *kwinDevice)
 {
     auto *mutableKwinDevice = const_cast<KWin::InputDevice *>(kwinDevice);
+    if (mutableKwinDevice == m_lastKeyboardDevice) {
+        m_lastKeyboardDevice = {};
+    }
+    if (mutableKwinDevice == m_lastPointerDevice) {
+        m_lastPointerDevice = {};
+    }
+
     auto *device = m_devices[mutableKwinDevice];
     removeDevice(*m_devices[mutableKwinDevice]);
     m_devices.erase(mutableKwinDevice);

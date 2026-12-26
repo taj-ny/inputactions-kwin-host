@@ -55,6 +55,7 @@ private:
     QPointF m_currentCursorPosition;
     QPointF m_previousCursorPosition;
 
+    KWin::InputDevice *m_lastKeyboardDevice{};
     KWin::InputDevice *m_lastPointerDevice{};
 };
 
