@@ -97,7 +97,7 @@ void KWinInput::doEmitSyntheticEvent(const InputEvent &event)
                 state = KWin::KeyboardKeyState::Repeated;
                 break;
         }
-        Q_EMIT kwinDevice->keyChanged(keyboardKeyEvent->key(), state, timestamp, kwinDevice);
+        Q_EMIT kwinDevice->keyChanged(keyboardKeyEvent->scanCode(), state, timestamp, kwinDevice);
     } else if (const auto *pointerButtonEvent = dynamic_cast<const PointerButtonEvent *>(&event)) {
         Q_EMIT kwinDevice->pointerButtonChanged(pointerButtonEvent->button(),
                                                 pointerButtonEvent->state() ? KWin::PointerButtonState::Pressed : KWin::PointerButtonState::Released,
@@ -180,7 +180,7 @@ bool KWinInput::keyboardKey(KWin::KeyboardKeyEvent *event)
             state = KeyboardKeyState::Repeated;
             break;
     }
-    return Input::keyboardKey(*m_devices[sender], event->nativeScanCode, state);
+    return Input::keyboardKey(*m_devices[sender], event->nativeVirtualKey, event->nativeScanCode, state);
 }
 
 bool KWinInput::pinchGestureBegin(KWin::PointerPinchGestureBeginEvent *event)
