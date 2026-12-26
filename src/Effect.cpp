@@ -8,7 +8,7 @@ namespace InputActions
 
 Effect::Effect()
 {
-    m_host = std::make_unique<InputActionsHost>([]() {
+    m_host = std::make_unique<InputActionsHost>("dev.taj-ny.inputactions-kwin-host", []() {
         return new KWinInput;
     });
 }
