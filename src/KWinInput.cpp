@@ -64,6 +64,16 @@ void KWinInput::doEmitSyntheticEvent(const InputEvent &event)
         } else {
             Q_EMIT kwinDevice->holdGestureEnd(timestamp, kwinDevice);
         }
+    } else if (const auto *gesturePinchBeginEvent = dynamic_cast<const GesturePinchBeginEvent *>(&event)) {
+        Q_EMIT kwinDevice->pinchGestureBegin(gesturePinchBeginEvent->fingerCount(), timestamp, kwinDevice);
+    } else if (const auto *gesturePinchUpdateEvent = dynamic_cast<const GesturePinchUpdateEvent *>(&event)) {
+        Q_EMIT kwinDevice->pinchGestureUpdate(gesturePinchUpdateEvent->scale(), gesturePinchUpdateEvent->angleDelta(), gesturePinchUpdateEvent->delta(), timestamp, kwinDevice);
+    } else if (const auto *gesturePinchEndEvent = dynamic_cast<const GesturePinchEndEvent *>(&event)) {
+        if (gesturePinchEndEvent->cancelled()) {
+            Q_EMIT kwinDevice->pinchGestureCancelled(timestamp, kwinDevice);
+        } else {
+            Q_EMIT kwinDevice->pinchGestureEnd(timestamp, kwinDevice);
+        }
     } else if (const auto *gestureSwipeBeginEvent = dynamic_cast<const GestureSwipeBeginEvent *>(&event)) {
         Q_EMIT kwinDevice->swipeGestureBegin(gestureSwipeBeginEvent->fingerCount(), timestamp, kwinDevice);
     } else if (const auto *gestureSwipeUpdateEvent = dynamic_cast<const GestureSwipeUpdateEvent *>(&event)) {
@@ -173,24 +183,24 @@ bool KWinInput::keyboardKey(KWin::KeyboardKeyEvent *event)
     return Input::keyboardKey(*m_devices[sender], event->nativeScanCode, state);
 }
 
-bool KWinInput::swipeGestureBegin(KWin::PointerSwipeGestureBeginEvent *event)
+bool KWinInput::pinchGestureBegin(KWin::PointerPinchGestureBeginEvent *event)
 {
-    return Input::gestureSwipeBegin(*firstTouchpad(), event->fingerCount);
+    return Input::gesturePinchBegin(*firstTouchpad(), event->fingerCount);
 }
 
-bool KWinInput::swipeGestureUpdate(KWin::PointerSwipeGestureUpdateEvent *event)
+bool KWinInput::pinchGestureUpdate(KWin::PointerPinchGestureUpdateEvent *event)
 {
-    return Input::gestureSwipeUpdate(*firstTouchpad(), event->delta, event->delta);
+    return Input::gesturePinchUpdate(*firstTouchpad(), event->angleDelta, event->delta, event->scale);
 }
 
-bool KWinInput::swipeGestureEnd(KWin::PointerSwipeGestureEndEvent *event)
+bool KWinInput::pinchGestureEnd(KWin::PointerPinchGestureEndEvent *event)
 {
-    return Input::gestureSwipeEnd(*firstTouchpad(), false);
+    return Input::gesturePinchEnd(*firstTouchpad(), false);
 }
 
-bool KWinInput::swipeGestureCancelled(KWin::PointerSwipeGestureCancelEvent *event)
+bool KWinInput::pinchGestureCancelled(KWin::PointerPinchGestureCancelEvent *event)
 {
-    return Input::gestureSwipeEnd(*firstTouchpad(), true);
+    return Input::gesturePinchEnd(*firstTouchpad(), true);
 }
 
 bool KWinInput::pointerAxis(KWin::PointerAxisEvent *event)
@@ -245,6 +255,26 @@ bool KWinInput::pointerMotion(KWin::PointerMotionEvent *event)
         return Input::pointerMotionAbsolute(*m_devices[event->device], event->position);
     }
     return Input::pointerMotion(*m_devices[event->device], event->delta, event->deltaUnaccelerated);
+}
+
+bool KWinInput::swipeGestureBegin(KWin::PointerSwipeGestureBeginEvent *event)
+{
+    return Input::gestureSwipeBegin(*firstTouchpad(), event->fingerCount);
+}
+
+bool KWinInput::swipeGestureUpdate(KWin::PointerSwipeGestureUpdateEvent *event)
+{
+    return Input::gestureSwipeUpdate(*firstTouchpad(), event->delta, event->delta);
+}
+
+bool KWinInput::swipeGestureEnd(KWin::PointerSwipeGestureEndEvent *event)
+{
+    return Input::gestureSwipeEnd(*firstTouchpad(), false);
+}
+
+bool KWinInput::swipeGestureCancelled(KWin::PointerSwipeGestureCancelEvent *event)
+{
+    return Input::gestureSwipeEnd(*firstTouchpad(), true);
 }
 
 InputDevice *KWinInput::firstTouchpad()

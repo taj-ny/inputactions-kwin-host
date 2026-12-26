@@ -26,15 +26,20 @@ public:
 
     bool keyboardKey(KWin::KeyboardKeyEvent *event) override;
 
-    bool swipeGestureBegin(KWin::PointerSwipeGestureBeginEvent *event) override;
-    bool swipeGestureUpdate(KWin::PointerSwipeGestureUpdateEvent *event) override;
-    bool swipeGestureEnd(KWin::PointerSwipeGestureEndEvent *event) override;
-    bool swipeGestureCancelled(KWin::PointerSwipeGestureCancelEvent *event) override;
+    bool pinchGestureBegin(KWin::PointerPinchGestureBeginEvent *event) override;
+    bool pinchGestureUpdate(KWin::PointerPinchGestureUpdateEvent *event) override;
+    bool pinchGestureEnd(KWin::PointerPinchGestureEndEvent *event) override;
+    bool pinchGestureCancelled(KWin::PointerPinchGestureCancelEvent *event) override;
 
     bool pointerAxis(KWin::PointerAxisEvent *event) override;
     bool pointerButton(KWin::PointerButtonEvent *event) override;
     bool pointerFrame() override;
     bool pointerMotion(KWin::PointerMotionEvent *event) override;
+
+    bool swipeGestureBegin(KWin::PointerSwipeGestureBeginEvent *event) override;
+    bool swipeGestureUpdate(KWin::PointerSwipeGestureUpdateEvent *event) override;
+    bool swipeGestureEnd(KWin::PointerSwipeGestureEndEvent *event) override;
+    bool swipeGestureCancelled(KWin::PointerSwipeGestureCancelEvent *event) override;
 
 protected:
     void doInitialize() override;
